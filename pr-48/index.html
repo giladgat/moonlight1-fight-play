@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+<script>
+(() => {
+  const VERSION = "225-5d28e6b";
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (url, init) => realFetch(typeof url === 'string' && /\.(wasm|pck|mp4)$/.test(url) ? url + '?v=' + VERSION : url, init);
+  const check = () => realFetch('index.version.txt?' + Date.now(), { cache: 'no-store' })
+    .then(r => r.ok ? r.text() : VERSION)
+    .then(t => {
+      const newest = t.trim(), here = new URL(location.href);
+      // Once for each version, so it can never go round in circles.
+      if (!newest || newest === VERSION || here.searchParams.get('v') === newest) return;
+      here.searchParams.set('v', newest);
+      location.replace(here);
+    }).catch(() => {});
+  check();
+  // A page left open: look again when the player comes back after a while.
+  let left = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) left = Date.now();
+    else if (left && Date.now() - left > 600000) check();
+  });
+  addEventListener('pageshow', e => { if (e.persisted) check(); });
+})();
+</script>
+
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>MoonLight1-Fight!</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #000000;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><style>@font-face{font-family:Poster;src:url(data:font/woff2;base64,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)}#status-splash.show-image--true{width:100%;height:100%;object-fit:cover;object-position:50% 0}#turn{display:none}#status{--u:min(100vw/1280,100vh/720);--foot:0px}#status-progress{opacity:0}#status[data-load]::before,#status[data-load]::after{position:absolute;z-index:1;left:0;right:0;margin:0 auto;width:calc(640*var(--u))}#status[data-load]::before{content:'';bottom:calc(var(--foot) + 8*var(--u));height:calc(10*var(--u));border-radius:calc(5*var(--u));background:linear-gradient(90deg,#c4161c var(--done,0%),#292929 var(--done,0%))}#status[data-load]::after{content:attr(data-load);bottom:calc(var(--foot) + 22*var(--u));text-align:center;color:#fff;font:calc(36*var(--u))/calc(44*var(--u)) Poster,sans-serif;animation:working 1.4s ease-in-out infinite;will-change:opacity}@keyframes working{50%{opacity:.45}}@media(orientation:portrait){#status{--u:min(1.7*100vw/1280,1.7*100vh/720);--foot:8vh;background:linear-gradient(100deg,#4a0509 49.9%,#05165a 50.1%)}#status-splash.show-image--true{top:8%;bottom:auto;margin:0;max-height:none;height:min(75vw,45%)}#turn{--t:min(1vw,.55vh);position:fixed;z-index:3;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;padding-top:calc(11vh + min(75vw,45vh));color:#fff;font:calc(11*var(--t))/1 Poster,sans-serif}#turn i{box-sizing:border-box;width:calc(16*var(--t));height:calc(30*var(--t));margin-top:calc(3*var(--t));border:calc(1.3*var(--t)) solid #fff;border-top-width:calc(3*var(--t));border-radius:calc(3*var(--t));background:linear-gradient(#c4161c 50%,#103ec8 50%);animation:turn 2.6s ease-in-out infinite}}@keyframes turn{0%,20%{transform:none}50%,85%{transform:rotate(-90deg)}}</style><script>document.querySelector('meta[name=viewport]').content+=', viewport-fit=cover';addEventListener('DOMContentLoaded',function(){document.body.insertAdjacentHTML('beforeend','<div id=turn>ROTATE YOUR PHONE<i></i></div>');var s=document.getElementById('status'),p=document.getElementById('status-progress'),top=0;function show(){if(!p||!p.isConnected)return;if(p.style.display==='none'){s.removeAttribute('data-load')}else{var f=p.hasAttribute('max')?p.value/p.max:0;top=Math.max(top,Math.min(60,Math.round(60*f)));s.dataset.load='LOADING '+top+'%';s.style.setProperty('--done',top+'%')}requestAnimationFrame(show)}show()})</script>
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<script src="index.js?v=225-5d28e6b"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":35289360,"index.wasm":26355335},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	<div id="version" style="position:fixed;z-index:2;top:calc(6px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));font:600 12px sans-serif;letter-spacing:1px;color:#fff;opacity:.7;pointer-events:none">PREVIEW 48 · BUILD 225</div>
+<script>
+addEventListener('pointerup', function gone() {
+  if (document.getElementById('status')) return;   // still loading
+  document.getElementById('version').remove();
+  removeEventListener('pointerup', gone, true);
+}, true);
+</script>
+</body>
+</html>
+

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(() => {
+  const VERSION = "4-53f0945b";
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (url, init) => realFetch(typeof url === 'string' && /\.(wasm|pck|mp4)$/.test(url) ? url + '?v=' + VERSION : url, init);
+  const check = () => realFetch('index.version.txt?' + Date.now(), { cache: 'no-store' })
+    .then(r => r.ok ? r.text() : VERSION)
+    .then(t => {
+      const newest = t.trim(), here = new URL(location.href);
+      // Once for each version, so it can never go round in circles.
+      if (!newest || newest === VERSION || here.searchParams.get('v') === newest) return;
+      here.searchParams.set('v', newest);
+      location.replace(here);
+    }).catch(() => {});
+  check();
+  // A page left open: look again when the player comes back after a while.
+  let left = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) left = Date.now();
+    else if (left && Date.now() - left > 600000) check();
+  });
+  addEventListener('pageshow', e => { if (e.persisted) check(); });
+})();
+</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>MoonLight1-Fight Unity trial</title>
+<style>
+html, body, canvas { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent }
+canvas { display: block; width: 100%; outline: none }
+#load { position: fixed; inset: 0; background: #000 url(splash.png) center top / cover no-repeat; color: #fff; font: italic 900 28px "Arial Narrow", Arial, sans-serif; text-align: center }
+#foot { position: absolute; left: 50%; bottom: 18px; width: min(640px, 80vw); transform: translateX(-50%); text-shadow: 0 2px 6px #000 }
+#bar { height: 10px; margin-top: 8px; border-radius: 5px; background: #292929; overflow: hidden }
+#bar i { display: block; height: 100%; width: 0; background: #c4161c }
+#turn { display: none; position: fixed; inset: 0; background: #000; color: #fff; font: italic 900 30px "Arial Narrow", Arial, sans-serif; align-items: center; justify-content: center; text-align: center }
+@media (orientation: portrait) and (pointer: coarse) { #turn { display: flex } }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="-1"></canvas>
+<div id="load"><div id="foot"><span id="say">LOADING 0%</span><div id="bar"><i></i></div></div></div>
+<div id="turn">ROTATE YOUR PHONE</div>
+<script src="Build/cfcee4c77d005f7fa027ad4017560b5f.loader.js"></script>
+<script>
+for (const what of ['touchmove', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu'])
+  document.addEventListener(what, e => e.cancelable && e.preventDefault(), { passive: false });
+const say = document.getElementById('say'), bar = document.querySelector('#bar i');
+function show(part) { say.textContent = 'LOADING ' + Math.round(part * 100) + '%'; bar.style.width = part * 100 + '%'; }
+window.fightReady = () => { show(1); setTimeout(() => document.getElementById('load').remove(), 300); };
+// Nothing shows through the picture, so the phone need not blend it with the page. Unity has no setting for it.
+const take = HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext = function (kind, how) { return take.call(this, kind, kind === 'webgl2' ? { ...how, alpha: false } : how); };
+createUnityInstance(document.getElementById('game'), {
+  dataUrl: 'Build/e37f880b09153179dcf9fee177bbd5f0.data.unityweb',
+  frameworkUrl: 'Build/6747494dffacb9feb8122a979d1e96a7.framework.js.unityweb',
+  codeUrl: 'Build/4b92f027d28432a741d856e535b0828b.wasm.unityweb',
+  devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),      // a third dot per point is lost on the eye, not on the phone
+  streamingAssetsUrl: 'StreamingAssets',
+  companyName: "MoonLight",
+  productName: "MoonLight1-Fight Unity trial",
+  productVersion: "1.0",
+}, p => show(p * 0.95)).catch(e => { say.textContent = 'COULD NOT START: ' + e; });
+</script>
+<div style="position:fixed;z-index:2;bottom:calc(3px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font:600 11px sans-serif;letter-spacing:1px;color:#fff;opacity:.6;pointer-events:none;text-shadow:0 1px 2px #000">BUILD 4</div>
+</body>
+</html>
